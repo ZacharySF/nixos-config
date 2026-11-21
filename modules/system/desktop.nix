@@ -39,6 +39,14 @@
   systemd.user.services.speech-dispatcher.enable = false;
   systemd.user.sockets.speech-dispatcher.enable = false;
 
+  # When the kernel OOM killer kills ONE process inside a user unit, systemd's
+  # default (OOMPolicy=stop) then stops the WHOLE unit. Apps launched by niri
+  # each get a scope (app-niri-wezterm-<pid>.scope), so a runaway child — e.g.
+  # a dev server spawned by an agent — took the terminal window and every
+  # process in it (omp, shells) down with it. `continue` lets the kernel kill
+  # only the offending process and leaves the rest of the scope running.
+  systemd.user.settings.Manager.DefaultOOMPolicy = "continue";
+
   # Firefox system-wide (so it works regardless of the user environment state).
   programs.firefox.enable = true;
   programs.chromium.enable = true;
