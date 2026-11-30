@@ -65,6 +65,7 @@ modules/system/               everything that needs root / affects all users
   users.nix                   user accounts, docker, nix-ld
   packages.nix                the short list of system-wide packages
   wispr-flow.nix              Wispr Flow dictation + its uinput/input udev rule
+  screen-recording.nix        GPU Screen Recorder + Intel VA-API driver (iHD)
 
 pkgs/wispr-flow/              Wispr Flow package (unofficial Linux port's AppImage)
 
@@ -145,6 +146,25 @@ to activate it. The running `omp --version` changes only after activation.
 
 To change something, edit the relevant file under `modules/` or `home/`, then
 `rebuild`. Commit afterwards.
+
+### Screen recording and screensharing
+
+Screensharing (Firefox, Chromium, Discord, Zoom) uses niri's ScreenCast portal;
+niri shows its own screen/window picker.
+
+`modules/system/screen-recording.nix` installs GPU Screen Recorder, its GTK
+front-end (**GPU Screen Recorder** in Fuzzel), and `intel-media-driver`, which
+provides hardware H.264/HEVC/AV1 encoding on the Arc iGPU. The `gsr-kms-server`
+setcap wrapper allows direct monitor capture without a password prompt.
+
+```sh
+# whole laptop screen, 60 fps, system audio + mic as separate tracks; Ctrl+C stops
+gpu-screen-recorder -w eDP-1 -f 60 -k hevc -a default_output -a default_input -o ~/Videos/take.mp4
+```
+
+`-w portal` opens niri's picker to record one window. Use `-k h264` when an
+editor or upload site rejects HEVC. `gpu-screen-recorder --list-capture-options`
+and `--list-audio-devices` show the available sources.
 
 ### Wispr Flow dictation
 
