@@ -15,5 +15,6 @@
     ./skwd-wall.nix
     ./wispr-flow.nix
     ./screen-recording.nix
+    ./flatpak.nix
   ];
 }

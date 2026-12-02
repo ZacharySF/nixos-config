@@ -66,6 +66,7 @@ modules/system/               everything that needs root / affects all users
   packages.nix                the short list of system-wide packages
   wispr-flow.nix              Wispr Flow dictation + its uinput/input udev rule
   screen-recording.nix        GPU Screen Recorder + Intel VA-API driver (iHD)
+  flatpak.nix                 Flatpak + Flathub remote (for Sober / Roblox)
 
 pkgs/wispr-flow/              Wispr Flow package (unofficial Linux port's AppImage)
 
@@ -165,6 +166,17 @@ gpu-screen-recorder -w eDP-1 -f 60 -k hevc -a default_output -a default_input -o
 `-w portal` opens niri's picker to record one window. Use `-k h264` when an
 editor or upload site rejects HEVC. `gpu-screen-recorder --list-capture-options`
 and `--list-audio-devices` show the available sources.
+
+### Flatpak and Roblox (Sober)
+
+`modules/system/flatpak.nix` enables Flatpak and registers Flathub system-wide.
+Roblox has no Linux client and its Windows client fails under Wine, so it runs
+through **Sober**, which Flathub distributes:
+
+```sh
+flatpak install --user flathub org.vinegarhq.Sober
+flatpak run org.vinegarhq.Sober
+```
 
 ### Wispr Flow dictation
 
