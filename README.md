@@ -69,12 +69,14 @@ modules/system/               everything that needs root / affects all users
   flatpak.nix                 Flatpak + Flathub remote (for Sober / Roblox)
 
 pkgs/wispr-flow/              Wispr Flow package (unofficial Linux port's AppImage)
+pkgs/skwd-cosmic-theme/       Rust tool: wallpaper palette -> COSMIC theme (COSMIC Files)
 
 home/                         everything inside /home/xelo (home-manager)
   default.nix                 imports all of the below
   shell.nix                   bash, prompt, core CLI tools, direnv
   git.nix                     git identity + gh   <-- only personal data in repo
   desktop.nix                 GTK theme, cursor, XDG user dirs
+  cosmic-files.nix            COSMIC Files (file manager) + default folder handler
   niri/
     default.nix               installs config.kdl + Niri helper tools
     config.kdl                the actual Niri config (raw KDL, hand-editable)
@@ -85,6 +87,7 @@ home/                         everything inside /home/xelo (home-manager)
     default.nix               integrations, reload hooks, fallbacks, config.json merge
     opacity.sh / opacity.nix  skwd-theme-opacity: background opacity from the wallpaper
     opacity-test.sh           its behaviour test (`nix flake check`)
+    cosmic-test.sh            skwd-cosmic-theme's behaviour test (`nix flake check`)
     templates/                colour-only templates (copied once into skwd-wall)
   btop.nix                    system monitor config
   editors.nix                 zed / vscode / obsidian
@@ -302,6 +305,17 @@ brightness and detail and picks one opacity between 0.70 (dark, calm) and 0.92
 (WezTerm window and cell backgrounds, Quickshell panels) plus `foot-alpha.ini`,
 `fuzzel-alpha.ini` and `mako-alpha.conf`, which those configs include after
 their colours. Run `skwd-theme-opacity` by hand to re-measure.
+
+COSMIC Files cannot use a colour template: COSMIC apps read a fully built theme
+from `~/.config/cosmic`. The `skwd-theme-cosmic.path` unit runs
+`skwd-cosmic-theme` whenever `scheme.json` or `opacity.json` changes. It feeds
+the palette and opacity through COSMIC's own `ThemeBuilder` and writes the built
+theme, the light/dark mode and toolkit settings (font, radii and gaps from
+`~/.config/desktop-style/style.json`, Cosmic icons, no minimize button). Open
+windows re-theme live; niri blurs behind the frosted window. The tool is pinned
+to the libcosmic revision cosmic-files is built with; after a nixpkgs update,
+`nix flake check` (`skwd-cosmic-theme-libcosmic`) names the revision to set in
+`pkgs/skwd-cosmic-theme/Cargo.toml` if they drift.
 
 ### Transparent Firefox
 

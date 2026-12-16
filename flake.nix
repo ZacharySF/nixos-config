@@ -85,6 +85,24 @@
           lock-screen = pkgs.runCommand "lock-screen-test" {
             nativeBuildInputs = [ pkgs.jq pkgs.imagemagick ];
           } "bash ${./home/niri}/lock-screen-test.sh && touch $out";
+
+          skwd-cosmic-theme = pkgs.runCommand "skwd-cosmic-theme-test" {
+            nativeBuildInputs = [ (pkgs.callPackage ./pkgs/skwd-cosmic-theme { }) ];
+          } "bash ${./home/skwd-theme/cosmic-test.sh} && touch $out";
+
+          # The theme writer must build themes with the same libcosmic as COSMIC
+          # Files, or a schema change can leave keys the app no longer reads.
+          skwd-cosmic-theme-libcosmic = pkgs.runCommand "skwd-cosmic-theme-libcosmic" { } ''
+            rev() { grep -m1 -o 'pop-os/libcosmic[^"]*#[0-9a-f]*' "$1" | sed 's/.*#//'; }
+            app=$(rev ${pkgs.cosmic-files.cargoDeps}/Cargo.lock)
+            ours=$(rev ${./pkgs/skwd-cosmic-theme/Cargo.lock})
+            [ -n "$app" ] && [ "$app" = "$ours" ] || {
+              echo "libcosmic: cosmic-files uses '$app', skwd-cosmic-theme uses '$ours'." >&2
+              echo "Set rev = \"$app\" in pkgs/skwd-cosmic-theme/Cargo.toml and run cargo update." >&2
+              exit 1
+            }
+            touch $out
+          '';
         };
 
       # `nix fmt` formats every .nix file in the repo.

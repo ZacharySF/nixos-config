@@ -9,6 +9,7 @@
     ./git.nix        # git identity + gh
     ./niri           # Niri config file + session helper tools
     ./desktop.nix    # GTK theme, cursor, xdg user dirs
+    ./cosmic-files.nix # file manager
     ./foot.nix       # terminal emulator
     ./wezterm.nix    # WezTerm appearance
     ./quickshell.nix # status bar

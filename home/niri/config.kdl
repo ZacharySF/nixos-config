@@ -388,6 +388,18 @@ window-rule {
     }
 }
 
+// COSMIC Files draws a frosted (translucent) theme from skwd-cosmic-theme;
+// blur behind it and round it like the bar's 12px surfaces.
+window-rule {
+    match app-id=r#"^com\.system76\.CosmicFiles$"#
+    draw-border-with-background false
+    geometry-corner-radius 12
+    clip-to-geometry true
+    background-effect {
+        blur true
+    }
+}
+
 // Wispr Flow's status pill: a transparent 512x614 window with the pill painted
 // along its bottom edge. It swallows every click inside its box (Wayland has no
 // click-through) and ignores resize requests, so park it almost entirely off the

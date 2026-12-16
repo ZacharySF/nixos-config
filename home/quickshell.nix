@@ -4,8 +4,11 @@
 {
   home.packages = with pkgs; [ quickshell material-symbols inotify-tools ];
   xdg.configFile."quickshell/bar".source = ./quickshell;
+  # Shared desktop style tokens; COSMIC apps read them too (home/skwd-theme).
   xdg.configFile."desktop-style/style.json".text = builtins.toJSON {
     gaps = 6;
+    cornerRadius = 12;
+    controlRadius = 8;
     bar = { height = 25; tabletHeight = 44; layout = "islands"; };
     fonts = { text = "JetBrainsMono Nerd Font"; icons = "Material Symbols Rounded"; };
   };
