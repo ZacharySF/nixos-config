@@ -83,7 +83,7 @@
     nerd-fonts.jetbrains-mono # UI + terminal font with icons (used by ironbar/niri)
     nerd-fonts.symbols-only   # icon glyphs to patch into other fonts
     inconsolata               # foot terminal font
-    cinzel                    # dark-fantasy display serif (hyprlock lock screen)
+    (google-fonts.override { fonts = [ "Syne" "Outfit" ]; }) # lock + login screen: clock (Syne), card text (Outfit)
     source-serif              # rika! resume templates (HTML): headings
     source-sans               # rika! resume templates (HTML): body
   ];

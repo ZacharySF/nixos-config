@@ -7,16 +7,20 @@
 #
 # config.kdl is kept as a plain KDL file (not translated to Nix) so it stays
 # easy to read/diff against the upstream niri default and easy to hand-edit.
-{ pkgs, ... }:
+{ config, lib, pkgs, ... }:
 let
-  # Super+Alt+L: hyprlock over skwd-wall's current wallpaper (see lock-screen.sh).
+  fallbackWallpaper = ../wallpaper/wallpaper.jpg;
+
+  # Super+Alt+L: hyprlock over skwd-wall's current wallpaper, accent colour
+  # taken from it (see lock-screen.sh).
   lock-screen = pkgs.writeShellApplication {
     name = "lock-screen";
-    runtimeInputs = with pkgs; [ jq coreutils hyprlock ];
+    runtimeInputs = with pkgs; [ jq coreutils imagemagick gawk hyprlock ];
     text = ''
-      : "''${LOCK_SCREEN_FALLBACK:=${../wallpaper/wallpaper.jpg}}"
+      : "''${LOCK_SCREEN_FALLBACK:=${fallbackWallpaper}}"
     '' + builtins.readFile ./lock-screen.sh;
   };
+  lockDir = "${config.xdg.cacheHome}/lock-screen";
 in
 {
   xdg.configFile."niri/config.kdl".source = ./config.kdl;
@@ -33,6 +37,18 @@ in
   # with no Hyprland involved. PAM auth for it is enabled system-side in
   # modules/system/desktop.nix.
   xdg.configFile."hypr/hyprlock.conf".source = ./hyprlock.conf;
+
+  # hyprlock.conf sources these; `lock-screen` rewrites them before every
+  # lock. Seed them so a bare `hyprlock` (before the first Super+Alt+L) still
+  # parses its config and has a background.
+  home.activation.seedLockScreen = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run mkdir -p ${lockDir}
+    [ -e ${lockDir}/wallpaper ] || run ln -sfn ${fallbackWallpaper} ${lockDir}/wallpaper
+    [ -e ${lockDir}/colors.conf ] || run install -m 644 ${pkgs.writeText "lock-screen-colors.conf" ''
+      $lockaccent = rgb(e8eef7)
+      $markupaccent = e8eef7
+    ''} ${lockDir}/colors.conf
+  '';
 
   home.packages = with pkgs; [
     swaybg          # wallpaper (spawned at startup — see config.kdl)

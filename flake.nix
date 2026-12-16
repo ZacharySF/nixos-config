@@ -87,7 +87,7 @@
       # `nix flake check` runs these.
       checks.${system}.lock-screen =
         let pkgs = nixpkgs.legacyPackages.${system};
-        in pkgs.runCommand "lock-screen-test" { nativeBuildInputs = [ pkgs.jq ]; } ''
+        in pkgs.runCommand "lock-screen-test" { nativeBuildInputs = [ pkgs.jq pkgs.imagemagick ]; } ''
           bash ${./home/niri}/lock-screen-test.sh
           touch $out
         '';
