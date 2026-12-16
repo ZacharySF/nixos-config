@@ -83,5 +83,13 @@
 
       # `nix fmt` formats every .nix file in the repo.
       formatter.${system} = nixpkgs.legacyPackages.${system}.nixfmt-rfc-style;
+
+      # `nix flake check` runs these.
+      checks.${system}.lock-screen =
+        let pkgs = nixpkgs.legacyPackages.${system};
+        in pkgs.runCommand "lock-screen-test" { nativeBuildInputs = [ pkgs.jq ]; } ''
+          bash ${./home/niri}/lock-screen-test.sh
+          touch $out
+        '';
     };
 }
