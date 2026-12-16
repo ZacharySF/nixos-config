@@ -8,12 +8,13 @@
   # Installs Niri and registers a `niri` / `niri-session` and a desktop entry.
   programs.niri.enable = true;
 
-  # greetd: minimal login manager. tuigreet prompts for a username/password
-  # and then launches a Niri session on successful auth.
+  # greetd: minimal login manager. The greeter is a Quickshell login screen
+  # (./greeter) in a private niri: it asks for xelo's password and launches a
+  # Niri session on success. If it fails to start it falls back to tuigreet.
   services.greetd = {
     enable = true;
     settings.default_session = {
-      command = "${pkgs.tuigreet}/bin/tuigreet --cmd niri-session";
+      command = pkgs.lib.getExe (pkgs.callPackage ./greeter { });
     };
   };
 
