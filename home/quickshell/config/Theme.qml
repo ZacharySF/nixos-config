@@ -42,7 +42,7 @@ Singleton {
     readonly property color shadow: pal.shadow
 
     // Translucent surface used by islands, the strip and popovers.
-    readonly property color panel: alpha(surfaceContainer, tok.surfaceOpacity)
+    readonly property color panel: alpha(surfaceContainer, surfaceOpacity)
     readonly property color panelSolid: surfaceContainer
     // Popovers and notification cards: near-opaque. At bar translucency the
     // backdrop (purple wallpaper above, dark window below) and the panel's
@@ -57,7 +57,9 @@ Singleton {
     readonly property real controlRadius: tok.controlRadius
     readonly property real outlineWidth: tok.outlineWidth
     readonly property real gap: tok.gaps
-    readonly property real surfaceOpacity: tok.surfaceOpacity
+    // Measured from the wallpaper by skwd-theme-opacity (same value as the
+    // terminal); style.json's surfaceOpacity until that file exists.
+    readonly property real surfaceOpacity: glass.opacity > 0 && glass.opacity < 1 ? glass.opacity : tok.surfaceOpacity
     readonly property bool islands: tok.bar.layout !== "strip"
     // Tablet mode (set by shell.qml from the Convertible service) makes the
     // bar taller and every glyph and label larger for touch.
@@ -128,6 +130,18 @@ Singleton {
             property color magenta: "#f5c2e7"
             property color red: "#f38ba8"
             property color shadow: "#000000"
+        }
+    }
+
+    FileView {
+        path: root.home + "/.local/state/skwd-theme/opacity.json"
+        watchChanges: true
+        onFileChanged: reload()
+
+        JsonAdapter {
+            id: glass
+
+            property real opacity: 0
         }
     }
 

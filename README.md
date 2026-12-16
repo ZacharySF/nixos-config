@@ -83,6 +83,8 @@ home/                         everything inside /home/xelo (home-manager)
   quickshell/                 vendored nunera/quickshell-bar QML
   skwd-theme/                 app colours follow the skwd-wall wallpaper palette
     default.nix               integrations, reload hooks, fallbacks, config.json merge
+    opacity.sh / opacity.nix  skwd-theme-opacity: background opacity from the wallpaper
+    opacity-test.sh           its behaviour test (`nix flake check`)
     templates/                colour-only templates (copied once into skwd-wall)
   btop.nix                    system monitor config
   editors.nix                 zed / vscode / obsidian
@@ -273,9 +275,15 @@ Each time skwd-wall applies a wallpaper it renders the templates registered in
 `~/.config/skwd-wall-v2/config.json` → `integrations` into
 `~/.local/state/skwd-theme/` (btop: `~/.config/btop/themes/skwd-managed.theme`).
 The Nix-managed configs of Quickshell, Niri, WezTerm, mako, fuzzel, foot and btop
-include those files; reload hooks live in `~/.config/skwd-theme/hooks/`.
+include those files; reload hooks live in `~/.config/skwd-theme/hooks/`. omp's
+theme renders to `~/.omp/agent/themes/skwd.json`.
 
-- Live: Quickshell, Niri focus ring, WezTerm, btop, mako. Next open: fuzzel, foot.
+- Live: Quickshell, Niri focus ring, WezTerm, btop, mako, omp. Next open: fuzzel, foot.
+- The palette scheme is skwd-wall's GUI setting (`theme.scheme` in its
+  config.json); `content` follows the wallpaper's own hues, `monochrome` is grey
+  for every wallpaper.
+- omp uses the theme once selected: `omp config set theme.dark skwd` and
+  `omp config set theme.light skwd` (config.yml is omp-owned, not Nix-managed).
 - `gtk-mode` sets GTK4/libadwaita light/dark from the palette; GTK3 stays Adwaita-dark.
 - Templates are copied into `~/.config/skwd-wall-v2/matugen/templates/` only if
   missing, so edits there survive rebuilds; delete one to get the repo version back.
@@ -283,6 +291,15 @@ include those files; reload hooks live in `~/.config/skwd-theme/hooks/`.
   and retires Ironbar. Other integrations and saved wallpaper profiles are preserved.
 - Re-render without changing wallpaper: `skwd-helm retheme`.
 - Quickshell watches its palette JSON and applies changes without a reload hook.
+
+Transparency follows the wallpaper as well. The `skwd-theme-opacity.path` user
+unit runs `skwd-theme-opacity` whenever skwd-wall rewrites `scheme.json` or
+`last-wallpaper.json` in `~/.cache/skwd-wall-v2/`. It measures the wallpaper's
+brightness and detail and picks one opacity between 0.70 (dark, calm) and 0.92
+(bright, busy); windows are never fully opaque. It writes `opacity.json`
+(WezTerm window and cell backgrounds, Quickshell panels) plus `foot-alpha.ini`,
+`fuzzel-alpha.ini` and `mako-alpha.conf`, which those configs include after
+their colours. Run `skwd-theme-opacity` by hand to re-measure.
 
 ### Transparent Firefox
 

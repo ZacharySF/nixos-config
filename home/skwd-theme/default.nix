@@ -12,6 +12,11 @@
 #                            to change when store paths do.
 # Integrations are added by name, preserving existing entries and GUI settings,
 # except the managed Quickshell entry and the retired Ironbar integration.
+#
+# Transparency follows the wallpaper too: skwd-theme-opacity (opacity.sh)
+# measures the applied wallpaper and writes opacity.json plus foot/fuzzel/mako
+# alpha includes into the same state dir. A systemd path unit re-runs it
+# whenever skwd-wall rewrites its palette or last-applied wallpaper.
 { config, lib, pkgs, ... }:
 let
   home = config.home.homeDirectory;
@@ -21,6 +26,7 @@ let
 
   # Used only for seeded fallback files (first login, before skwd has run).
   fallbackPalette = {
+    error_container = "#3b1f2a";
     background = "#1a1b26";
     on_background = "#c0caf5";
     surface = "#171b34";
@@ -113,7 +119,30 @@ let
     { name = "mako"; template = "mako-theme.conf"; output = "${stateRel}/mako.conf"; livePreview = false; }
     { name = "fuzzel"; template = "fuzzel-theme.ini"; output = "${stateRel}/fuzzel.ini"; livePreview = false; }
     { name = "foot"; template = "foot-theme.ini"; output = "${stateRel}/foot.ini"; livePreview = false; }
+    # omp watches its active custom theme file; config.yml selects "skwd".
+    { name = "omp"; template = "omp-theme.json"; output = ".omp/agent/themes/skwd.json"; livePreview = true; }
   ];
+
+  opacity = pkgs.callPackage ./opacity.nix { };
+
+  # Seeded until skwd-theme-opacity first runs; mako and fuzzel reject a
+  # config whose include is missing. 0.85 opacity = alpha d9.
+  opacityFallbacks =
+    let
+      surface = lib.removePrefix "#" fallbackPalette.surface;
+    in
+    {
+      "opacity.json" = ''{"opacity":0.85}'';
+      "foot-alpha.ini" = "[colors-dark]\nalpha=0.85\n[colors-light]\nalpha=0.85";
+      "fuzzel-alpha.ini" = "[colors]\nbackground=${surface}d9";
+      "mako-alpha.conf" = "background-color=#${surface}d9";
+    };
+
+  seedOpacity = file: text: ''
+    if [ ! -e ${lib.escapeShellArg "${home}/${stateRel}/${file}"} ]; then
+      run install -Dm644 ${pkgs.writeText "skwd-theme-fallback-${file}" "${text}\n"} ${lib.escapeShellArg "${home}/${stateRel}/${file}"}
+    fi
+  '';
 
   hookPath = name: "skwd-theme/hooks/${name}.sh";
   reloadFor = name: if hooks ? ${name} then "~/.config/${hookPath name}" else "";
@@ -149,9 +178,34 @@ in
     name: drv: lib.nameValuePair (hookPath name) { source = "${drv}/bin/skwd-theme-${name}"; }
   ) hooks;
 
+  home.packages = [ opacity ]; # run by hand to re-measure the current wallpaper
+
+  # skwd-wall rewrites scheme.json and last-wallpaper.json on every apply.
+  systemd.user.paths.skwd-theme-opacity = {
+    Unit.Description = "Re-measure wallpaper opacity when skwd-wall applies a wallpaper";
+    Path = {
+      PathChanged = [
+        "%h/.cache/skwd-wall-v2/scheme.json"
+        "%h/.cache/skwd-wall-v2/last-wallpaper.json"
+      ];
+      Unit = "skwd-theme-opacity.service";
+    };
+    Install.WantedBy = [ "default.target" ];
+  };
+
+  systemd.user.services.skwd-theme-opacity = {
+    Unit.Description = "Set terminal/bar/launcher opacity from the current wallpaper";
+    Service = {
+      Type = "oneshot";
+      ExecStart = lib.getExe opacity;
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
   home.activation.skwdTheme = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     skwdChanged=
     ${lib.concatMapStrings seedApp apps}
+    ${lib.concatStrings (lib.mapAttrsToList seedOpacity opacityFallbacks)}
 
     skwdCfg=${lib.escapeShellArg configJson}
     if [ -L "$skwdCfg" ]; then
