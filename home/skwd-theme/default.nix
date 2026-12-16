@@ -17,6 +17,12 @@
 # measures the applied wallpaper and writes opacity.json plus foot/fuzzel/mako
 # alpha includes into the same state dir. A systemd path unit re-runs it
 # whenever skwd-wall rewrites its palette or last-applied wallpaper.
+#
+# COSMIC apps (COSMIC Files) read a full built theme, not a template, so
+# skwd-cosmic-theme (pkgs/skwd-cosmic-theme) runs the palette and opacity
+# through COSMIC's own ThemeBuilder into ~/.config/cosmic whenever either
+# changes; the apps re-theme live. Font, radii and gaps come from the shared
+# desktop-style tokens (home/quickshell.nix).
 { config, lib, pkgs, ... }:
 let
   home = config.home.homeDirectory;
@@ -125,6 +131,24 @@ let
 
   opacity = pkgs.callPackage ./opacity.nix { };
 
+  cosmicTheme = pkgs.callPackage ../../pkgs/skwd-cosmic-theme { };
+  style = builtins.fromJSON config.xdg.configFile."desktop-style/style.json".text;
+  # skwd-wall's scheme.json shape, from the fallback palette (first login).
+  cosmicFallbackScheme = pkgs.writeText "skwd-cosmic-fallback-scheme.json" (builtins.toJSON {
+    mode = "dark";
+    colors = lib.mapAttrs (_: color: { default = { inherit color; }; }) fallbackPalette;
+  });
+  cosmicThemeCommand = lib.escapeShellArgs [
+    (lib.getExe cosmicTheme)
+    "--fallback-scheme" "${cosmicFallbackScheme}"
+    "--font" style.fonts.text
+    # Neutral folders: the accent changes with every wallpaper.
+    "--icon-theme" "Cosmic"
+    "--radius" (toString style.cornerRadius)
+    "--control-radius" (toString style.controlRadius)
+    "--gap" (toString style.gaps)
+  ];
+
   # Seeded until skwd-theme-opacity first runs; mako and fuzzel reject a
   # config whose include is missing. 0.85 opacity = alpha d9.
   opacityFallbacks =
@@ -178,7 +202,7 @@ in
     name: drv: lib.nameValuePair (hookPath name) { source = "${drv}/bin/skwd-theme-${name}"; }
   ) hooks;
 
-  home.packages = [ opacity ]; # run by hand to re-measure the current wallpaper
+  home.packages = [ opacity cosmicTheme ]; # run by hand to re-measure / re-theme
 
   # skwd-wall rewrites scheme.json and last-wallpaper.json on every apply.
   systemd.user.paths.skwd-theme-opacity = {
@@ -198,6 +222,28 @@ in
     Service = {
       Type = "oneshot";
       ExecStart = lib.getExe opacity;
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
+  # COSMIC theme: after the palette or the measured opacity changes.
+  systemd.user.paths.skwd-theme-cosmic = {
+    Unit.Description = "Rebuild the COSMIC theme when the wallpaper palette or opacity changes";
+    Path = {
+      PathChanged = [
+        "%h/.cache/skwd-wall-v2/scheme.json"
+        "%h/${stateRel}/opacity.json"
+      ];
+      Unit = "skwd-theme-cosmic.service";
+    };
+    Install.WantedBy = [ "default.target" ];
+  };
+
+  systemd.user.services.skwd-theme-cosmic = {
+    Unit.Description = "Write the COSMIC theme (COSMIC Files) from the wallpaper palette";
+    Service = {
+      Type = "oneshot";
+      ExecStart = cosmicThemeCommand;
     };
     Install.WantedBy = [ "graphical-session.target" ];
   };

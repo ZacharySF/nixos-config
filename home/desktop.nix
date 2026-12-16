@@ -94,7 +94,7 @@
     force = true;
   };
 
-  # Consistent dark GTK look for nautilus, pavucontrol, etc.
+  # Consistent dark GTK look for pavucontrol, file dialogs, etc.
   gtk = {
     enable = true;
     theme = {
@@ -107,7 +107,7 @@
     };
   };
 
-  # Nautilus and other GTK4/libadwaita apps ignore gtk.theme above and follow
+  # GTK4/libadwaita apps ignore gtk.theme above and follow
   # org.gnome.desktop.interface color-scheme instead. skwd-wall's "gtk-mode"
   # hook (home/skwd-theme) sets it from each wallpaper's light/dark palette, so
   # it is deliberately not pinned here.
@@ -144,7 +144,6 @@
     anki           # spaced-repetition flashcards
     chromium       # web browser
     tor-browser    # anonymous browsing; no system tor service/proxy involved
-    nautilus       # file manager
     pavucontrol    # audio mixer
     wezterm       # terminal emulator
     (callPackage ../pkgs/tern { }) # Tern with native libraries and transparent Vulkan rendering
