@@ -69,27 +69,25 @@
       };
 
       # `nix flake check` runs these.
-      checks.${system}.skwd-theme-opacity =
+      checks.${system} =
         let
           pkgs = nixpkgs.legacyPackages.${system};
         in
-        pkgs.runCommand "skwd-theme-opacity-test" {
-          nativeBuildInputs = [
-            (pkgs.callPackage ./home/skwd-theme/opacity.nix { })
-            pkgs.imagemagick
-            pkgs.jq
-          ];
-        } "bash ${./home/skwd-theme/opacity-test.sh} && touch $out";
+        {
+          skwd-theme-opacity = pkgs.runCommand "skwd-theme-opacity-test" {
+            nativeBuildInputs = [
+              (pkgs.callPackage ./home/skwd-theme/opacity.nix { })
+              pkgs.imagemagick
+              pkgs.jq
+            ];
+          } "bash ${./home/skwd-theme/opacity-test.sh} && touch $out";
+
+          lock-screen = pkgs.runCommand "lock-screen-test" {
+            nativeBuildInputs = [ pkgs.jq pkgs.imagemagick ];
+          } "bash ${./home/niri}/lock-screen-test.sh && touch $out";
+        };
 
       # `nix fmt` formats every .nix file in the repo.
       formatter.${system} = nixpkgs.legacyPackages.${system}.nixfmt-rfc-style;
-
-      # `nix flake check` runs these.
-      checks.${system}.lock-screen =
-        let pkgs = nixpkgs.legacyPackages.${system};
-        in pkgs.runCommand "lock-screen-test" { nativeBuildInputs = [ pkgs.jq pkgs.imagemagick ]; } ''
-          bash ${./home/niri}/lock-screen-test.sh
-          touch $out
-        '';
     };
 }

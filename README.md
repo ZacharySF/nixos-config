@@ -110,10 +110,12 @@ flake.nix
 
 ## 3. The machine, in one paragraph
 
-Intel laptop. Boots via systemd-boot, latest kernel. `greetd` uses `tuigreet`
-to prompt for credentials and start a **Niri** (scrollable-tiling Wayland) session.
+Intel laptop. Boots via systemd-boot, latest kernel. `greetd` runs a Quickshell
+login screen (`modules/system/greeter`, falls back to `tuigreet` if it fails) that
+starts a **Niri** (scrollable-tiling Wayland) session.
 The session pieces are separate programs: **Quickshell** (bar), **fuzzel**
-(launcher, `Mod+Tab`), **mako** (notifications), **hyprlock** (`Super+Alt+L`),
+(launcher, `Mod+Tab`), **mako** (notifications), **hyprlock** via `lock-screen`
+(`Super+Alt+L`; current skwd-wall wallpaper and a matching accent colour),
 **WezTerm** (terminal, `Mod+Return`), **swaybg** (wallpaper). Audio is PipeWire,
 networking is NetworkManager, Bluetooth is on. Docker is enabled. `nix-ld` lets
 non-Nix binaries run. Firewall is default-deny.
