@@ -144,6 +144,7 @@
     anki           # spaced-repetition flashcards
     chromium       # web browser
     tor-browser    # anonymous browsing; no system tor service/proxy involved
+    proton-vpn     # Proton VPN GUI (uses NetworkManager + WireGuard)
     nautilus       # file manager
     pavucontrol    # audio mixer
     wezterm       # terminal emulator
