@@ -146,8 +146,8 @@ startup apps, keyboard repeat rate, `Mod+T` → Firefox, `Mod+B` → bluetooth m
 | Format nix files | `nixfmt` |
 | Free unreferenced store paths, retaining generations | `nix-collect-garbage` (older generations are pruned weekly) |
 
-OMP is pinned to **19.7.0** (upstream revision
-`1cb5810ca873339bbcba13b5f65726fa48555830`) in `flake.lock`.
+OMP is pinned to **19.8.1** (upstream revision
+`9c981a2d0d023a6fc9abff7429312e840db3f43c`) in `flake.lock`.
 After updating only its input, use `rebuild-check` to build the complete
 `xelo-nixos-main` configuration without activation, then `rebuild` when ready
 to activate it. The running `omp --version` changes only after activation.
