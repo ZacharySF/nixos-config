@@ -13,10 +13,14 @@ let
       # Started by an omp session: stay in that session's scope.
       */omp.slice/*) exec ${omp}/bin/omp "$@" ;;
     esac
+    # systemd-run finds your user manager through this, also when a script
+    # started omp with an empty environment.
+    export XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-/run/user/$UID}"
     # The default description is the command line, which would log `omp -p`
-    # prompts to the journal.
+    # prompts to the journal. The default unit name comes from the PID, which
+    # exec keeps, so it is taken when systemd-run already started this process.
     exec ${systemd}/bin/systemd-run --user --scope --slice=omp.slice --quiet --collect \
-      --description=omp --expand-environment=no -- ${omp}/bin/omp "$@"
+      --unit="omp-$$-$EPOCHSECONDS" --description=omp --expand-environment=no -- ${omp}/bin/omp "$@"
   '';
 in
 # The first path wins, so the launcher takes the place of the package's bin/omp.
