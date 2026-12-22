@@ -240,6 +240,10 @@ because the package store is read-only. Appearance settings remain user-editable
 - Scroll the speaker to change output volume in 5% steps, capped at 100%.
 - Click network status for Wi-Fi and Bluetooth controls.
 - Click the battery for charge estimates, health and charge history.
+- Click the health icon for CPU, memory and temperature history. Drag **omp memory
+  limit** there to set how much RAM all omp sessions and their tools may use
+  together. It applies at once and survives reboots; the default (70%) is in
+  `home/omp.nix`. At the limit the kernel kills the largest tool, not the session.
 - `Ctrl+P` in an omp window names it; while that window is focused the bar shows
   the name instead of the app name. An empty name removes it. The name lasts
   until that omp quits. omp's own `Ctrl+P` (cycle role models, a no-op with one
@@ -272,11 +276,14 @@ Restart manually with:
 systemctl --user restart quickshell-bar.service
 ```
 
-Run the battery label and omp window name regressions with:
+Run the battery label, omp window name, omp memory slider and omp launcher
+regressions with:
 
 ```sh
 BAR_NOTIFICATIONS=0 qs -p home/quickshell/battery-check.qml
 env -u NIRI_SOCKET BAR_NOTIFICATIONS=0 qs -p home/quickshell/omp-name-check.qml
+BAR_NOTIFICATIONS=0 qs -p home/quickshell/omp-limit-check.qml
+bash home/omp/memory-cap-test.sh
 ```
 
 After an omp update, test `Ctrl+P` against the new version with:

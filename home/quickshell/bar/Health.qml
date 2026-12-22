@@ -91,7 +91,10 @@ BarButton {
         id: pop
 
         target: root
-        onOpenChanged: Vitals.watching = open
+        onOpenChanged: {
+            Vitals.watching = open;
+            OmpLimit.watching = open;
+        }
 
         // One metric line: glyph, name, two-minute sparkline, current value.
         component Metric: Item {
@@ -298,6 +301,32 @@ BarButton {
                     history: []
                     hot: Vitals.reasons.some(r => r.key === "disk" + modelData.mount)
                 }
+            }
+
+            // RAM all omp sessions may use together; drag to change it.
+            Item {
+                width: body.width
+                height: 26
+
+                SectionLabel {
+                    anchors.left: parent.left
+                    anchors.bottom: parent.bottom
+                    text: "omp memory limit"
+                }
+                Label {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 6
+                    anchors.bottom: parent.bottom
+                    bottomPadding: 2
+                    text: `${OmpLimit.gb(OmpLimit.used)} of ${OmpLimit.gb(OmpLimit.shown)} GB · ${Math.round(OmpLimit.shown * 100)}%`
+                    font.pixelSize: Theme.smallSize + 1
+                }
+            }
+            Slider {
+                width: body.width
+                icon: "memory"
+                value: OmpLimit.shown
+                onMoved: v => OmpLimit.request(v)
             }
 
             SectionLabel {
