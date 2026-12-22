@@ -16,7 +16,7 @@
   #
   # A drop-in, not systemd.user.slices: Home Manager restarts a slice whose unit
   # file is new or changed, which closes every session. A drop-in applies live.
-  # "10-" keeps it below the slider's 50-MemoryMax.conf.
+  # "10-" keeps it below the slider's 50-MemoryMaxScale.conf.
   xdg.configFile."systemd/user/omp.slice.d/10-limits.conf".text = ''
     [Slice]
     MemoryMax=70%
