@@ -4,55 +4,65 @@ import Quickshell.Io
 import qs.services
 
 // Moves the omp memory slider against a throwaway slice and reads back the
-// cap systemd applied.
+// limit systemd applied.
 ShellRoot {
     id: check
 
-    // Slider position, share of RAM the sessions hold, cap that must result.
+    // Slider position and the limit that must result, share and % of RAM.
     readonly property var cases: [
-        { ask: 0.6, used: 0, want: 60 },
-        { ask: 0, used: 0, want: 20 }, // never down to nothing
-        { ask: 0.3, used: 0.5, want: 55 }, // never below what sessions hold
+        { ask: 0.6, want: 60 },
+        { ask: 0, want: 20 }, // never down to nothing
+        { ask: 0.9, want: 70 }, // never above the point where the kernel kills
     ]
-    property int at: 0
+    property int at: -1 // -1: OmpLimit is still reading the slice
     property int failed: 0
 
     function next() {
-        OmpLimit.used = cases[at].used;
-        OmpLimit.request(0.9); // a drag passes other values on the way
+        if (++at === cases.length) {
+            cleanup.running = true;
+            return;
+        }
+        OmpLimit.request(0.5); // a drag passes other values on the way
         OmpLimit.request(cases[at].ask);
         settle.start();
     }
 
-    Component.onCompleted: {
-        OmpLimit.slice = "ompcheck.slice";
-        next();
+    Process {
+        running: true
+        command: ["systemctl", "--user", "set-property", "--runtime", "ompcheck.slice", "MemoryMax=70%"]
+        onExited: {
+            OmpLimit.slice = "ompcheck.slice";
+            OmpLimit.watching = true;
+            settle.start();
+        }
     }
 
     Timer {
         id: settle
 
         interval: 1000
-        onTriggered: show.running = true
+        onTriggered: {
+            if (check.at < 0)
+                check.next();
+            else
+                show.running = true;
+        }
     }
 
     Process {
         id: show
 
-        command: ["sh", "-c", "systemctl --user show -P MemoryMax ompcheck.slice; awk '/^MemTotal/ { printf \"%d\", $2 * 1024 }' /proc/meminfo"]
+        command: ["sh", "-c", "systemctl --user show -P MemoryHigh ompcheck.slice; awk '/^MemTotal/ { printf \"%d\", $2 * 1024 }' /proc/meminfo"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const [max, total] = text.split("\n").map(Number);
-                const got = Math.round(max / total * 100);
+                const [high, total] = text.split("\n").map(Number);
+                const got = Math.round(high / total * 100);
                 const c = check.cases[check.at];
                 if (got !== c.want) {
-                    console.error(`FAIL: slider at ${c.ask * 100}% with ${c.used * 100}% held gives a ${got}% cap, want ${c.want}%`);
+                    console.error(`FAIL: slider at ${c.ask * 100}% gives a ${got}% limit, want ${c.want}%`);
                     check.failed++;
                 }
-                if (++check.at < check.cases.length)
-                    check.next();
-                else
-                    cleanup.running = true;
+                check.next();
             }
         }
     }
@@ -63,7 +73,7 @@ ShellRoot {
         command: ["systemctl", "--user", "revert", "ompcheck.slice"]
         onExited: {
             if (check.failed === 0)
-                console.log("PASS: the slider sets the omp memory cap and stops above what sessions hold");
+                console.log("PASS: the slider sets how much RAM omp keeps, between 20% and the point where the kernel kills");
             Qt.exit(check.failed === 0 ? 0 : 1);
         }
     }

@@ -240,9 +240,11 @@ because the package store is read-only. Appearance settings remain user-editable
 - Click network status for Wi-Fi and Bluetooth controls.
 - Click the battery for charge estimates, health and charge history.
 - Click the health icon for CPU, memory and temperature history. Drag **omp memory
-  limit** there to set how much RAM all omp sessions and their tools may use
-  together. It applies at once and survives reboots; the default (70%) is in
-  `home/omp.nix`. At the limit the kernel kills the largest tool, not the session.
+  limit** there to set how much RAM all omp sessions and their tools may keep
+  together. It applies at once and survives reboots; the default (45%) is in
+  `home/omp.nix`. Above it the kernel compresses what they are not using, so a
+  session left idle may take a moment to wake. If they still reach 70%, the
+  kernel kills the largest tool, not the session.
 - `Ctrl+P` in an omp window names it; while that window is focused the bar shows
   the name instead of the app name. An empty name removes it. The name lasts
   until that omp quits. omp's own `Ctrl+P` (cycle role models, a no-op with one

@@ -9,18 +9,20 @@
     omp = inputs.oh-my-pi.packages.${pkgs.stdenv.hostPlatform.system}.default;
   };
 
-  # Limits for all omp sessions together, tools included. One runaway test took
-  # 11 GB of the 15 and swapped the machine to a standstill; the desktop needs
-  # about 4. Without swap the kernel kills the runaway at the cap at once. The
-  # slider in the bar's System health popover overrides MemoryMax.
+  # Limits for all omp sessions together, tools included; the desktop needs about
+  # 4 GB of the 15. Most of what a session holds sits idle, so above MemoryHigh
+  # the kernel compresses that into swap. Without swap it takes the terminal and
+  # the desktop instead, and typing lags. Runaways still die at MemoryMax. The
+  # slider in the bar's System health popover overrides MemoryHigh.
   #
   # A drop-in, not systemd.user.slices: Home Manager restarts a slice whose unit
   # file is new or changed, which closes every session. A drop-in applies live.
-  # "10-" keeps it below the slider's 50-MemoryMaxScale.conf.
+  # "10-" keeps it below the slider's 50-MemoryHighScale.conf.
   xdg.configFile."systemd/user/omp.slice.d/10-limits.conf".text = ''
     [Slice]
+    MemoryHigh=45%
     MemoryMax=70%
-    MemorySwapMax=0
+    MemorySwapMax=8G
     CPUWeight=30
   '';
 
