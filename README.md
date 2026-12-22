@@ -90,8 +90,7 @@ home/                         everything inside /home/xelo (home-manager)
     cosmic-test.sh            skwd-cosmic-theme's behaviour test (`nix flake check`)
     templates/                colour-only templates (copied once into skwd-wall)
   btop.nix                    system monitor config
-  editors.nix                 zed / vscode / obsidian
-  zed/settings.json           zed config (raw)
+  editors.nix                 vscode
   dev.nix                     quant + computer-architecture toolchain
   spicetify.nix               Spotify theming
 ```
@@ -399,7 +398,6 @@ sudo rm -rf /etc/nixos/.dotfiles
 rm -rf ~/.dotfiles ~/.config/home-manager
 nix-channel --remove home-manager && rm -f ~/.nix-channels
 rm -f ~/.gitconfig ~/.bashrc.backup          # now managed by home-manager
-rm -rf ~/.local/zed.app ~/.local/bin/zed     # replaced by the Nix zed-editor
 #   /etc/nixos/configuration.nix is now unused (flake builds ignore it) — you
 #   can leave it or delete it.
 ```

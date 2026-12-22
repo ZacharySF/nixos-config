@@ -19,10 +19,6 @@
     spicetify-nix.url = "github:Gerg-L/spicetify-nix";
     spicetify-nix.inputs.nixpkgs.follows = "nixpkgs";
 
-    # hermes-agent — Nous Research's AI agent CLI (github:NousResearch/hermes-agent).
-    hermes-agent.url = "github:NousResearch/hermes-agent";
-    hermes-agent.inputs.nixpkgs.follows = "nixpkgs";
-
     # oh-my-pi (omp) — Can Boluk's coding agent CLI (github:can1357/oh-my-pi).
     oh-my-pi.url = "github:can1357/oh-my-pi";
     oh-my-pi.inputs.nixpkgs.follows = "nixpkgs";

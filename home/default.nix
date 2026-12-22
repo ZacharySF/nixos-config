@@ -15,12 +15,11 @@
     ./quickshell.nix # status bar
     ./skwd-theme     # app colours follow skwd-wall's wallpaper palette
     ./btop.nix       # system monitor config
-    ./editors.nix    # zed / vscode / obsidian
+    ./editors.nix    # vscode
     ./dev.nix        # quant + computer-architecture toolchain
-    ./ece.nix        # ECE coursework: math, circuit sim, HDL/FPGA, embedded, lab instruments
+    ./ece.nix        # ECE coursework: circuit sim, HDL/FPGA, lab instruments, PCB design
     ./spicetify.nix  # Spotify theming
     ./codex-notify.nix # desktop notification script for Codex CLI turn-complete
-    ./hermes.nix     # hermes-agent CLI (Nous Research AI agent)
     ./omp.nix        # oh-my-pi (omp) coding agent CLI
   ];
 

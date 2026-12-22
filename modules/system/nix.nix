@@ -1,7 +1,7 @@
 # Nix daemon settings, garbage collection, and unfree policy.
 { inputs, ... }:
 {
-  nixpkgs.config.allowUnfree = true; # vscode, obsidian, discord, spotify, nvidia blobs...
+  nixpkgs.config.allowUnfree = true; # vscode, spotify, firmware blobs...
 
   nix.settings = {
     experimental-features = [ "nix-command" "flakes" ];

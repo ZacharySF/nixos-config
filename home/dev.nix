@@ -25,11 +25,7 @@
     gh
     git-lfs
     just              # command runner (Makefile replacement)
-    helix             # terminal editor, zero-config
     tmux
-    hyperfine         # benchmark CLI commands
-    tokei             # count lines of code
-    difftastic        # structural diffs
 
     # ---------------------------------------------------------------
     # C / C++  — the core language for low-latency / HFT-style work
@@ -46,7 +42,6 @@
     bison             # parser generator; provides both `bison` and `yacc`
     pkg-config
     gdb
-    lldb
     valgrind
     # common numeric / concurrency libraries, so `#include <Eigen/...>` etc.
     # work without per-project setup:
