@@ -1,0 +1,64 @@
+# Tests for window-name.ts and keybindings.yml, driving the real omp: Ctrl+P
+# names the window, and the terminal title then starts with ⟦name⟧, which the
+# bar shows (home/quickshell/bar/FocusedWindow.qml).
+# Run: nix build .#checks.x86_64-linux.omp-window-name
+log_user 0
+set timeout 20
+match_max 1000000
+
+set here [file normalize [file dirname [info script]]]
+set home [exec mktemp -d]
+set agent $home/.omp/agent
+file mkdir $agent/extensions
+exec echo "setupVersion: 3" > $agent/config.yml
+foreach {to from} {keybindings.yml keybindings.yml extensions/window-name.ts window-name.ts} {
+    exec ln -s $here/$from $agent/$to
+}
+
+proc finish {code} {
+    catch {exec kill [exp_pid]}
+    exec rm -rf $::home
+    exit $code
+}
+
+proc check {what pattern} {
+    expect {
+        -re $pattern { puts "ok   $what" }
+        timeout { puts "FAIL $what"; finish 1 }
+        eof { puts "FAIL $what: omp exited"; finish 1 }
+    }
+}
+
+# omp binds extensions shortly after the prompt appears, so press until it opens.
+proc open_prompt {what pattern} {
+    for {set i 0} {$i < 20} {incr i} {
+        send "\x10"
+        expect {
+            -timeout 1 -re $pattern { puts "ok   $what"; return }
+            timeout {}
+        }
+    }
+    puts "FAIL $what"
+    finish 1
+}
+
+spawn env -i HOME=$home PATH=$env(PATH) TERM=xterm-256color LANG=C.UTF-8 omp --no-session
+check "an unnamed window keeps omp's title" {\]0;π > \w}
+
+open_prompt "Ctrl+P asks for a name" {Name this window}
+send "Cram lab\r"
+check "the name leads the title" {\]0;⟦Cram lab⟧ π > \w}
+
+send "/new\r"
+open_prompt "the name and the key survive /new" {now "Cram lab"}
+send "Notes\r"
+check "a second name replaces the first" {\]0;⟦Notes⟧ π > \w}
+
+open_prompt "the prompt shows the current name" {now "Notes"}
+send "x\x1b"
+sleep 0.5 ;# a key right after Esc would read as Alt+key
+open_prompt "Esc keeps the name" {now "Notes"}
+send "\r"
+check "an empty name removes it" {\]0;π > \w}
+
+finish 0

@@ -90,6 +90,13 @@
             nativeBuildInputs = [ (pkgs.callPackage ./pkgs/skwd-cosmic-theme { }) ];
           } "bash ${./home/skwd-theme/cosmic-test.sh} && touch $out";
 
+          # The window-name extension leans on omp's composer keys and title
+          # prefix, so an omp update has to pass this.
+          omp-window-name = pkgs.runCommand "omp-window-name-test" {
+            nativeBuildInputs = [ pkgs.expect inputs.oh-my-pi.packages.${system}.default ];
+            LANG = "C.UTF-8";
+          } "expect ${./home/omp}/window-name-test.exp && touch $out";
+
           # The theme writer must build themes with the same libcosmic as COSMIC
           # Files, or a schema change can leave keys the app no longer reads.
           skwd-cosmic-theme-libcosmic = pkgs.runCommand "skwd-cosmic-theme-libcosmic" { } ''

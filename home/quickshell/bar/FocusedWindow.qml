@@ -4,7 +4,8 @@ import qs.components
 import qs.config
 import qs.services
 
-// Focused window: app icon + short app name, a float badge for floating
+// Focused window: app icon + short app name, or the name an omp window was
+// given with Ctrl+P (home/omp/window-name.ts), and a float badge for floating
 // windows. Hover for title and geometry; middle-click closes; scrolling
 // walks columns; right-click toggles floating.
 BarButton {
@@ -12,6 +13,8 @@ BarButton {
 
     readonly property var win: Niri.focusedWindow
     readonly property var entry: win ? DesktopEntries.heuristicLookup(win.app_id ?? "") : null
+    // omp leads its title with ⟦name⟧; WezTerm may put "[1/2] " or "[Z] " first.
+    readonly property string givenName: /^(?:\[[^\]]+\] )*⟦(.+?)⟧ /.exec(win?.title ?? "")?.[1] ?? ""
     readonly property string shortName: {
         if (!win)
             return "";
@@ -91,8 +94,9 @@ BarButton {
     Label {
         anchors.verticalCenter: parent.verticalCenter
         visible: !root.narrow
-        text: root.shortName
-        width: Math.min(implicitWidth, 120)
+        text: root.givenName || root.shortName
+        textFormat: Text.PlainText
+        width: Math.min(implicitWidth, root.givenName ? 240 : 120)
     }
 
     Icon {
