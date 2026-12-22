@@ -136,7 +136,6 @@
      chromium
      codex
      bun
-     onlyoffice-desktopeditors
   ];
 
   programs.amnezia-vpn.enable = true;

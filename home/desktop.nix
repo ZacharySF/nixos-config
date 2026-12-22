@@ -150,5 +150,6 @@
     (callPackage ../pkgs/tern { }) # Tern with native libraries and transparent Vulkan rendering
     wl-clipboard
     libreoffice    # opens .docx/.doc/.odt/.xlsx/.pptx and more
+    onlyoffice-desktopeditors # .docx/.xlsx/.pptx editor with a Microsoft-style ribbon
   ];
 }
