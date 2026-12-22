@@ -48,6 +48,13 @@
   # only the offending process and leaves the rest of the scope running.
   systemd.user.settings.Manager.DefaultOOMPolicy = "continue";
 
+  # Short on memory, the kernel keeps evicting and rereading the code of running
+  # programs before it kills anything, and the desktop freezes. Keep what was
+  # used in the last second in RAM and kill the largest process instead. This
+  # also covers what omp starts outside its own cap (home/omp.nix): Docker
+  # containers and Nix builds.
+  boot.kernel.sysfs.kernel.mm.lru_gen.min_ttl_ms = 1000;
+
   # Firefox system-wide (so it works regardless of the user environment state).
   programs.firefox.enable = true;
   programs.chromium.enable = true;
