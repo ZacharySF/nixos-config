@@ -11,6 +11,10 @@ in
 {
   home.packages = [ pkgs.cosmic-files ];
 
+  # Attach and save dialogs are COSMIC Files' too (modules/system/desktop.nix),
+  # but Qt apps draw their own unless told to ask the desktop portal.
+  home.sessionVariables.QT_QPA_PLATFORMTHEME = "xdgdesktopportal";
+
   # Folders open in COSMIC Files ("Show in folder", xdg-open ~/dir). Set in the
   # existing ~/.config/mimeapps.list instead of managing the whole file, so
   # associations apps add at runtime (Firefox, VS Code, Tern) keep working.

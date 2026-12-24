@@ -3,7 +3,7 @@
 # There is no full desktop environment (no GNOME/KDE). Niri is a
 # scrollable-tiling compositor; the bar, launcher, notifications, lock screen
 # etc. are separate programs configured per-user in ../../home/.
-{ pkgs, ... }:
+{ config, lib, pkgs, ... }:
 {
   # Installs Niri and registers a `niri` / `niri-session` and a desktop entry.
   programs.niri.enable = true;
@@ -26,13 +26,25 @@
   # niri module for screencast.
   xdg.portal = {
     enable = true;
-    extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
+    extraPortals = [ pkgs.xdg-desktop-portal-gtk pkgs.xdg-desktop-portal-cosmic ];
   };
   # Pin the portal backend explicitly. Without this, xdg-desktop-portal-gnome
   # (pulled in transitively, not asked for anywhere in this config — there is
   # no GNOME session here) gets dbus-activated alongside the gtk portal we
   # actually want, running two portal implementations for no reason.
   xdg.portal.config.common.default = [ "gtk" ];
+
+  # Attach, open and save dialogs are COSMIC Files (home/cosmic-files.nix).
+  # niri's module sets its session's portals itself, past the gtk default above:
+  # dialogs go to Nautilus, and Nautilus also answers "Show in folder".
+  programs.niri.useNautilus = false;
+  xdg.portal.config.niri."org.freedesktop.impl.portal.FileChooser" = lib.mkForce "cosmic";
+  # The portal reads its routing once, at start. Restart it when a rebuild
+  # changes that, or attach buttons follow the old one until the next login.
+  systemd.user.services.xdg-desktop-portal = {
+    restartTriggers = [ config.environment.etc."xdg/xdg-desktop-portal/niri-portals.conf".source ];
+    enableDefaultPath = false; # it starts apps, which need the session's PATH
+  };
 
   # speech-dispatcher gets dbus-activated by something in the GTK/a11y stack
   # even though nothing here uses a screen reader. Mask it; if you ever wire

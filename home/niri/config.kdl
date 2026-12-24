@@ -388,16 +388,23 @@ window-rule {
     }
 }
 
-// COSMIC Files draws a frosted (translucent) theme from skwd-cosmic-theme;
-// blur behind it and round it like the bar's 12px surfaces.
+// COSMIC Files and its attach dialog draw a frosted (translucent) theme from
+// skwd-cosmic-theme; blur behind them and round them like the bar's 12px
+// surfaces.
 window-rule {
-    match app-id=r#"^com\.system76\.CosmicFiles$"#
+    match app-id=r#"^com\.system76\.CosmicFiles(Dialog)?$"#
     draw-border-with-background false
     geometry-corner-radius 12
     clip-to-geometry true
     background-effect {
         blur true
     }
+}
+
+// The dialog does not say which window it belongs to, so niri would tile it.
+window-rule {
+    match app-id=r#"^com\.system76\.CosmicFilesDialog$"#
+    open-floating true
 }
 
 // Wispr Flow's status pill: a transparent 512x614 window with the pill painted

@@ -62,6 +62,7 @@ modules/system/               everything that needs root / affects all users
   networking.nix              NetworkManager, Bluetooth, SSH, AmneziaVPN, firewall
   audio.nix                   PipeWire
   desktop.nix                 Niri compositor + greetd login + portals + fonts
+  attach-dialog-test.sh       attaching a file opens COSMIC Files (`nix flake check`)
   users.nix                   user accounts, docker, nix-ld
   packages.nix                the short list of system-wide packages
   wispr-flow.nix              Wispr Flow dictation + its uinput/input udev rule
@@ -78,7 +79,7 @@ home/                         everything inside /home/xelo (home-manager)
   shell.nix                   bash, prompt, core CLI tools, direnv
   git.nix                     git identity + gh   <-- only personal data in repo
   desktop.nix                 GTK theme, cursor, XDG user dirs
-  cosmic-files.nix            COSMIC Files (file manager) + default folder handler
+  cosmic-files.nix            COSMIC Files (file manager) + default for folders and Qt dialogs
   niri/
     default.nix               installs config.kdl + Niri helper tools
     config.kdl                the actual Niri config (raw KDL, hand-editable)
@@ -359,6 +360,11 @@ windows re-theme live; niri blurs behind the frosted window. The tool is pinned
 to the libcosmic revision cosmic-files is built with; after a nixpkgs update,
 `nix flake check` (`skwd-cosmic-theme-libcosmic`) names the revision to set in
 `pkgs/skwd-cosmic-theme/Cargo.toml` if they drift.
+
+Attaching, opening and saving files in an app also opens COSMIC Files, and so
+does "Show in folder" (`modules/system/desktop.nix`). LibreOffice and KiCad draw
+their own window and cannot be switched. niri's NixOS module would pick Nautilus
+instead; `nix flake check` (`attach-dialog`) fails if an update brings that back.
 
 ### Transparent Firefox
 

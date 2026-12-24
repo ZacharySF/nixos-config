@@ -86,6 +86,22 @@
             nativeBuildInputs = [ (pkgs.callPackage ./pkgs/skwd-cosmic-theme { }) ];
           } "bash ${./home/skwd-theme/cosmic-test.sh} && touch $out";
 
+          # niri's NixOS module sends attach dialogs to Nautilus by default, so
+          # a nixpkgs update has to pass this.
+          attach-dialog = pkgs.runCommand "attach-dialog-test" {
+            nativeBuildInputs = with pkgs; [
+              dbus glib jq niri pulseview wtype xvfb-run mesa.llvmpipeHook
+            ];
+            # niri loads these at runtime to run as an X11 window.
+            LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath (with pkgs; [
+              libx11 libxcursor libxi libxkbcommon
+            ]);
+          } ''
+            xvfb-run -s "-screen 0 1600x1000x24" bash ${./modules/system/attach-dialog-test.sh} \
+              ${self.nixosConfigurations.xelo-nixos-main.config.system.build.toplevel} \
+              ${./home/niri/config.kdl} && touch $out
+          '';
+
           # The window-name extension leans on omp's composer keys and title
           # prefix, so an omp update has to pass this.
           omp-window-name = pkgs.runCommand "omp-window-name-test" {
