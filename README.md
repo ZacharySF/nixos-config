@@ -67,8 +67,10 @@ modules/system/               everything that needs root / affects all users
   wispr-flow.nix              Wispr Flow dictation + its uinput/input udev rule
   screen-recording.nix        GPU Screen Recorder + Intel VA-API driver (iHD)
   flatpak.nix                 Flatpak + Flathub remote (for Sober / Roblox)
+  impactor.nix                Impactor (installs iOS apps) + usbmuxd, which finds the iPhone
 
 pkgs/wispr-flow/              Wispr Flow package (unofficial Linux port's AppImage)
+pkgs/impactor/                Impactor built from source, with a working Apple sign-in
 pkgs/skwd-cosmic-theme/       Rust tool: wallpaper palette -> COSMIC theme (COSMIC Files)
 
 home/                         everything inside /home/xelo (home-manager)
@@ -182,6 +184,28 @@ through **Sober**, which Flathub distributes:
 ```sh
 flatpak install --user flathub org.vinegarhq.Sober
 flatpak run org.vinegarhq.Sober
+```
+
+### Impactor (iPhone and iPad apps)
+
+`modules/system/impactor.nix` installs Impactor (**Impactor** in Fuzzel), which
+signs `.ipa` files with an Apple account and installs them over USB, and
+`plumesign`, the same thing for the terminal. It also enables `usbmuxd`, without
+which no iPhone ever appears. With a free Apple account an installed app stops
+opening after 7 days unless Impactor refreshes it.
+
+The official 2.7.3 release can no longer sign in, and upstream is archived, so
+`pkgs/impactor/sign-in.patch` fixes that here. Signing in takes a few seconds
+longer whenever Apple refuses the Mac it signs in as (error -29004) and Impactor
+registers another. If that error is shown, Apple refused eight in a row: wait a
+few minutes and try again. If sign-in fails with HTTP 403 or 503, Apple has
+changed something; `pkgs/impactor/default.nix` says where to look for a fix. The
+maintained alternative is [iloader](https://github.com/nab138/iloader).
+
+After changing the package, check the sign-in without an account:
+
+```sh
+nix build .#checks.x86_64-linux.impactor-sign-in
 ```
 
 ### Wispr Flow dictation

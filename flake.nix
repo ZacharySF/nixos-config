@@ -93,6 +93,11 @@
             LANG = "C.UTF-8";
           } "expect ${./home/omp}/window-name-test.exp && touch $out";
 
+          # Impactor signs in as a Mac, and Apple refuses many of them.
+          impactor-sign-in = pkgs.runCommand "impactor-sign-in-test" {
+            nativeBuildInputs = [ (pkgs.python3.withPackages (python: [ python.trustme ])) ];
+          } "python ${./pkgs/impactor/sign-in-test.py} ${pkgs.callPackage ./pkgs/impactor { }}/bin/plumesign && touch $out";
+
           # The theme writer must build themes with the same libcosmic as COSMIC
           # Files, or a schema change can leave keys the app no longer reads.
           skwd-cosmic-theme-libcosmic = pkgs.runCommand "skwd-cosmic-theme-libcosmic" { } ''

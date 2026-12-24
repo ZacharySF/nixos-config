@@ -16,5 +16,6 @@
     ./wispr-flow.nix
     ./screen-recording.nix
     ./flatpak.nix
+    ./impactor.nix
   ];
 }

@@ -1,0 +1,173 @@
+diff --git a/3rdparty/omnisette/src/remote_anisette_v3.rs b/3rdparty/omnisette/src/remote_anisette_v3.rs
+index 0b171f3..7741283 100755
+--- a/3rdparty/omnisette/src/remote_anisette_v3.rs
++++ b/3rdparty/omnisette/src/remote_anisette_v3.rs
+@@ -76,10 +76,12 @@ fn base64_decode(data: &str) -> Vec<u8> {
+     general_purpose::STANDARD.decode(data.trim()).unwrap()
+ }
+ 
++/// Not the anisette server's own, which Apple answers with a 503 for most servers.
++pub const USER_AGENT: &str = "akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0";
++
+ #[derive(Deserialize)]
+ struct AnisetteClientInfo {
+     client_info: String,
+-    user_agent: String,
+ }
+ 
+ #[derive(Serialize, Deserialize)]
+@@ -188,12 +190,17 @@ impl AnisetteClient {
+     pub async fn new(url: String) -> Result<AnisetteClient, AnisetteError> {
+         let path = format!("{}/v3/client_info", url);
+         let http_client = make_reqwest()?;
+-        let client_info = http_client
++        let mut client_info = http_client
+             .get(path)
+             .send()
+             .await?
+             .json::<AnisetteClientInfo>()
+             .await?;
++        // Apple answers the login with a 503 when the OS is spelled "macOS". The rest has
++        // to stay: Apple refuses more machines that claim to be another Mac than the server.
++        client_info.client_info = client_info
++            .client_info
++            .replacen("<macOS;", "<Mac OS X;", 1);
+         Ok(AnisetteClient { client_info, url })
+     }
+ 
+@@ -207,7 +214,7 @@ impl AnisetteClient {
+ 
+         builder
+             .header("X-Mme-Client-Info", client_info)
+-            .header("User-Agent", &self.client_info.user_agent)
++            .header("User-Agent", USER_AGENT)
+             .header("Content-Type", "text/x-xml-plist")
+             .header("X-Apple-I-MD-LU", encode_hex(&state.md_lu()))
+             .header("X-Mme-Device-Id", state.device_id())
+@@ -338,9 +345,11 @@ impl AnisetteClient {
+         }
+ 
+         loop {
+-            let Some(Ok(data)) = connection.next().await else {
+-                continue;
+-            };
++            // An ended connection yields None forever.
++            let data = connection
++                .next()
++                .await
++                .ok_or(AnisetteError::AnisetteNotProvisioned)??;
+             if data.is_text() {
+                 let txt = data.to_text().unwrap();
+                 let msg: ProvisionInput = serde_json::from_str(txt)?;
+diff --git a/crates/plume_core/src/auth/account/login.rs b/crates/plume_core/src/auth/account/login.rs
+index 1f2fa76..3603bcb 100644
+--- a/crates/plume_core/src/auth/account/login.rs
++++ b/crates/plume_core/src/auth/account/login.rs
+@@ -1,4 +1,4 @@
+-use omnisette::AnisetteConfiguration;
++use omnisette::{AnisetteConfiguration, remote_anisette_v3::USER_AGENT};
+ use plist::{Dictionary, Value};
+ use reqwest::header::{HeaderMap, HeaderValue};
+ use sha2::{Digest, Sha256};
+@@ -14,6 +14,12 @@ use crate::auth::{
+     TwoFactorRequest,
+ };
+ 
++/// "Possible environment mismatch". Since December 2026 Apple refuses about half of all
++/// new machines this way, before it is sent anything made from the password, and never
++/// changes its answer for one.
++const MACHINE_REFUSED: i64 = -29004;
++const MAX_MACHINES: usize = 8;
++
+ #[macro_export]
+ macro_rules! plist_get_string {
+     ($base:expr, $( $path:literal )+, $final_key:literal) => {{
+@@ -66,7 +72,15 @@ impl Account {
+             Error::AuthSrpWithMessage(0, format!("Failed to get Apple ID credentials: {}", e))
+         })?;
+ 
+-        let mut response = _self.login_email_pass(&username, &password).await?;
++        let mut attempt = _self.login_email_pass(&username, &password).await;
++        for _ in 1..MAX_MACHINES {
++            if !matches!(attempt, Err(Error::AuthSrpWithMessage(MACHINE_REFUSED, _))) {
++                break;
++            }
++            _self.replace_machine().await?;
++            attempt = _self.login_email_pass(&username, &password).await;
++        }
++        let mut response = attempt?;
+         // Cached so the caller can be offered an SMS fallback even when a trusted
+         // device handled the push. Fetched lazily the first time 2FA is needed.
+         let mut trusted_phone_numbers: Vec<TrustedPhoneNumber> = Vec::new();
+@@ -160,10 +174,7 @@ impl Account {
+             HeaderValue::from_str("text/x-xml-plist").unwrap(),
+         );
+         gsa_headers.insert("Accept", HeaderValue::from_str("*/*").unwrap());
+-        gsa_headers.insert(
+-            "User-Agent",
+-            HeaderValue::from_str("akd/1.0 CFNetwork/978.0.7 Darwin/18.7.0").unwrap(),
+-        );
++        gsa_headers.insert("User-Agent", HeaderValue::from_static(USER_AGENT));
+         gsa_headers.insert(
+             "X-MMe-Client-Info",
+             HeaderValue::from_str(&anisette.get_header("x-mme-client-info")?).unwrap(),
+@@ -291,6 +302,14 @@ impl Account {
+         (plist_get_string!(base, "fn"), plist_get_string!(base, "ln"))
+     }
+ 
++    /// Forgets the machine that signs in and registers a new one with Apple.
++    async fn replace_machine(&self) -> Result<(), Error> {
++        let mut anisette = self.anisette.lock().await;
++        std::fs::remove_file(anisette.config.configuration_path().join("state.plist"))?;
++        *anisette = anisette.refresh().await?;
++        Ok(())
++    }
++
+     pub async fn get_anisette(&self) -> AnisetteData {
+         let mut locked = self.anisette.lock().await;
+         if locked.needs_refresh() {
+diff --git a/crates/plume_core/src/auth/account/token.rs b/crates/plume_core/src/auth/account/token.rs
+index cb5d22e..439eaa3 100644
+--- a/crates/plume_core/src/auth/account/token.rs
++++ b/crates/plume_core/src/auth/account/token.rs
+@@ -4,6 +4,7 @@ use aes_gcm::aes::Aes256;
+ use aes_gcm::{AeadInOut, Nonce};
+ use hmac::digest::KeyInit;
+ use hmac::{Hmac, Mac};
++use omnisette::remote_anisette_v3::USER_AGENT;
+ use reqwest::header::{HeaderMap, HeaderValue};
+ 
+ use crate::Error;
+@@ -33,10 +34,7 @@ impl Account {
+             HeaderValue::from_str("text/x-xml-plist").unwrap(),
+         );
+         gsa_headers.insert("Accept", HeaderValue::from_str("*/*").unwrap());
+-        gsa_headers.insert(
+-            "User-Agent",
+-            HeaderValue::from_str("akd/1.0 CFNetwork/978.0.7 Darwin/18.7.0").unwrap(),
+-        );
++        gsa_headers.insert("User-Agent", HeaderValue::from_static(USER_AGENT));
+         gsa_headers.insert(
+             "X-MMe-Client-Info",
+             HeaderValue::from_str(&valid_anisette.get_header("x-mme-client-info")?).unwrap(),
+diff --git a/crates/plume_core/src/auth/account/two_factor_auth.rs b/crates/plume_core/src/auth/account/two_factor_auth.rs
+index 6794c6b..c4186dd 100644
+--- a/crates/plume_core/src/auth/account/two_factor_auth.rs
++++ b/crates/plume_core/src/auth/account/two_factor_auth.rs
+@@ -2,6 +2,7 @@ use std::str::FromStr;
+ 
+ use crate::Error;
+ use base64::{Engine, engine::general_purpose};
++use omnisette::remote_anisette_v3::USER_AGENT;
+ use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
+ 
+ use crate::auth::{Account, AuthenticationExtras, LoginState, PhoneNumber, VerifyBody, VerifyCode};
+@@ -151,7 +152,7 @@ impl Account {
+             headers.insert("Content-Type", HeaderValue::from_static("application/json"));
+             headers.insert("Accept", HeaderValue::from_static("application/json"));
+         }
+-        headers.insert("User-Agent", HeaderValue::from_static("Xcode"));
++        headers.insert("User-Agent", HeaderValue::from_static(USER_AGENT));
+         headers.insert("Accept-Language", HeaderValue::from_static("en-us"));
+         headers.append(
+             "X-Apple-Identity-Token",
