@@ -1,6 +1,7 @@
 # Tests for window-name.ts and keybindings.yml, driving the real omp: Ctrl+P
 # names the window, and the terminal title then starts with ⟦name⟧, which the
-# bar shows (home/quickshell/bar/FocusedWindow.qml).
+# bar shows (home/quickshell/bar/FocusedWindow.qml). Reopening a session brings
+# its name back.
 # Run: nix build .#checks.x86_64-linux.omp-window-name
 log_user 0
 set timeout 20
@@ -10,10 +11,46 @@ set here [file normalize [file dirname [info script]]]
 set home [exec mktemp -d]
 set agent $home/.omp/agent
 file mkdir $agent/extensions
-exec echo "setupVersion: 3" > $agent/config.yml
+exec echo "setupVersion: 3\nmodelRoles:\n  default: fake/fake" > $agent/config.yml
 foreach {to from} {keybindings.yml keybindings.yml extensions/window-name.ts window-name.ts} {
     exec ln -s $here/$from $agent/$to
 }
+
+# omp saves a session once a model has replied, so answer every message offline.
+exec echo {
+import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai";
+export default pi => pi.registerProvider("fake", {
+  baseUrl: "https://fake.invalid/",
+  apiKey: "unused",
+  api: "fake-api",
+  streamSimple(model) {
+    const none = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+    const message = {
+      role: "assistant",
+      content: [{ type: "text", text: "fake reply" }],
+      api: model.api,
+      provider: model.provider,
+      model: model.id,
+      usage: { ...none, totalTokens: 0, cost: { ...none, total: 0 } },
+      stopReason: "stop",
+      timestamp: Date.now(),
+    };
+    const stream = new AssistantMessageEventStream();
+    stream.push({ type: "start", partial: message });
+    stream.push({ type: "done", reason: "stop", message });
+    return stream;
+  },
+  models: [{
+    id: "fake",
+    name: "Fake",
+    reasoning: false,
+    input: ["text"],
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    contextWindow: 100000,
+    maxTokens: 1000,
+  }],
+});
+} > $agent/extensions/fake-model.ts
 
 proc finish {code} {
     catch {exec kill [exp_pid]}
@@ -42,7 +79,27 @@ proc open_prompt {what pattern} {
     finish 1
 }
 
-spawn env -i HOME=$home PATH=$env(PATH) TERM=xterm-256color LANG=C.UTF-8 omp --no-session
+proc start {args} {
+    global spawn_id env home
+    spawn env -i HOME=$home PATH=$env(PATH) TERM=xterm-256color LANG=C.UTF-8 omp --no-title {*}$args
+}
+
+proc chat {} {
+    send "hello\r"
+    check "the session has a reply to save" {fake reply}
+}
+
+proc quit {} {
+    send "/exit\r"
+    expect {
+        eof { wait }
+        timeout { puts "FAIL omp did not exit"; finish 1 }
+    }
+}
+
+set unnamed {Name this window([^ ]| [^(])}
+
+start --no-session
 check "an unnamed window keeps omp's title" {\]0;π > \w}
 
 open_prompt "Ctrl+P asks for a name" {Name this window}
@@ -60,5 +117,62 @@ sleep 0.5 ;# a key right after Esc would read as Alt+key
 open_prompt "Esc keeps the name" {now "Notes"}
 send "\r"
 check "an empty name removes it" {\]0;π > \w}
+quit
+
+start
+open_prompt "a new session has no name" $unnamed
+send "Cram lab\r"
+check "a session can be named before its first message" {\]0;⟦Cram lab⟧ π > \w}
+chat
+quit
+start -c
+check "reopening a session brings its name back" {\]0;⟦Cram lab⟧ π > \w}
+
+send "/new\r"
+open_prompt "/new keeps a name that was brought back" {now "Cram lab"}
+send "\x1b"
+sleep 0.5
+chat
+quit
+start -c
+check "the session /new started has the name too" {\]0;⟦Cram lab⟧ π > \w}
+
+open_prompt "a name that was brought back can be changed" {now "Cram lab"}
+send "Notes\r"
+check "the new name shows" {\]0;⟦Notes⟧ π > \w}
+# Back to the last reply, which leaves the rename on an abandoned branch.
+send "/rewind\r"
+check "the rewind page opens" {pick the point to continue from}
+send "\r"
+open_prompt "rewinding keeps the name" {now "Notes"}
+send "\x1b"
+sleep 0.5
+quit
+start -c
+check "the new name comes back, even after rewinding past it" {\]0;⟦Notes⟧ π > \w}
+
+# Session files are named <time>_<id>.jsonl; the oldest is still "Cram lab".
+set first [file rootname [lindex [lsort [glob $agent/sessions/*/*.jsonl]] 0]]
+send "/resume [lindex [split $first _] end]\r"
+check "/resume shows the name of the session it opens" {\]0;⟦Cram lab⟧ π > \w}
+quit
+
+start -c -p hello
+expect eof
+wait
+set output $expect_out(buffer)
+if {![string match "*fake reply*" $output] || [string match "*⟦*" $output]} {
+    puts "FAIL omp -p leaves the terminal's title alone"
+    finish 1
+}
+puts "ok   omp -p leaves the terminal's title alone"
+
+start -c
+open_prompt "the name can be removed again" {now "Cram lab"}
+send "\r"
+check "the title is omp's own" {\]0;π > \w}
+quit
+start -c
+open_prompt "a removed name stays removed" $unnamed
 
 finish 0
