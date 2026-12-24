@@ -3,7 +3,7 @@
 # This is the heaviest module. Everything is grouped so you can comment out a
 # whole section you are not using. For project-specific toolchains prefer a
 # per-project flake + `.envrc` (`use flake`) over adding more here — see
-# ../README.md "Per-project dev environments".
+# "A toolchain for each project" in ../README.md.
 { pkgs, lib, ... }:
 {
   home.packages = with pkgs; [
