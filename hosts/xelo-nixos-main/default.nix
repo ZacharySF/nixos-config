@@ -1,7 +1,7 @@
 # Existing NixOS installation on the internal NVMe drive, alongside Windows.
 { lib, ... }:
 {
-  imports = [ ./hardware-configuration.nix ../../modules/system ];
+  imports = [ ./hardware-configuration.nix ./secure-boot.nix ../../modules/system ];
   networking.hostName = "xelo-nixos-main";
   system.stateVersion = "25.11";
   users.users.xelo.uid = 1001;

@@ -26,6 +26,10 @@
     # skwd-wall — wallpaper selector/engine. Packages live on the `nix` branch.
     skwd-wall.url = "github:liixini/skwd-wall/nix";
     skwd-wall.inputs.nixpkgs.follows = "nixpkgs";
+
+    # lanzaboote — signs the boot files, so NixOS starts with Secure Boot on.
+    lanzaboote.url = "github:nix-community/lanzaboote/v1.2.0";
+    lanzaboote.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs =
@@ -108,6 +112,12 @@
             nativeBuildInputs = [ pkgs.expect inputs.oh-my-pi.packages.${system}.default ];
             LANG = "C.UTF-8";
           } "expect ${./home/omp}/window-name-test.exp && touch $out";
+
+          # With Secure Boot on, one unsigned boot file stops NixOS from
+          # starting, so a nixpkgs or lanzaboote update has to pass this.
+          secure-boot = pkgs.testers.runNixOSTest (
+            import ./hosts/xelo-nixos-main/secure-boot-test.nix { inherit inputs; }
+          );
 
           # Impactor signs in as a Mac, and Apple refuses many of them.
           impactor-sign-in = pkgs.runCommand "impactor-sign-in-test" {
