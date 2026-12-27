@@ -67,6 +67,22 @@
   # containers and Nix builds.
   boot.kernel.sysfs.kernel.mm.lru_gen.min_ttl_ms = 1000;
 
+  # RAM the desktop keeps while omp could give some up. The kernel only honours it
+  # if every group above has it as well; home/omp.nix gives it to the programs and
+  # niri, and takes it back in omp's sleep mode.
+  systemd.slices.user = {
+    overrideStrategy = "asDropin";
+    sliceConfig.MemoryLow = "6G";
+  };
+  systemd.slices."user-" = {
+    overrideStrategy = "asDropin";
+    sliceConfig.MemoryLow = "6G";
+  };
+  systemd.services."user@" = {
+    overrideStrategy = "asDropin";
+    serviceConfig.MemoryLow = "6G";
+  };
+
   # Firefox system-wide (so it works regardless of the user environment state).
   programs.firefox.enable = true;
   programs.chromium.enable = true;

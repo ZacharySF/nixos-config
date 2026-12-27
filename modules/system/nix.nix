@@ -10,6 +10,14 @@
     trusted-users = [ "root" "@wheel" ];
   };
 
+  # Builds run in the daemon, outside the limits of the omp session that asked for
+  # them (home/omp.nix). A group of their own lets everything else go first.
+  systemd.slices.nixbuild.sliceConfig = {
+    CPUWeight = "idle";
+    MemoryHigh = "50%";
+  };
+  systemd.services.nix-daemon.serviceConfig.Slice = "nixbuild.slice";
+
   # Automatic garbage collection so the disk does not slowly fill with old
   # generations. `nixos-rebuild` always keeps the current + previous few.
   nix.gc = {
