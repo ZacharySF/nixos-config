@@ -99,6 +99,8 @@ home/                         everything inside /home/xelo (home-manager)
   spicetify.nix               Spotify theming
   hark.nix                    hark dictation, transcribed on this laptop (`Mod+BackSpace`)
   hark-test.sh                the key types what was said (`nix flake check`)
+  omp.nix                     omp, and how much of the machine it may use
+  omp/                        its launcher, window names, work and sleep mode (mode.py, job-queue.ts)
 ```
 
 ### How the imports chain together
@@ -283,6 +285,30 @@ its store path with `nix profile add`; existing launchers should use the package
 `tern`, not the original Downloads binary. Upgrades are managed through Nix
 because the package store is read-only. Appearance settings remain user-editable.
 
+### omp: work and sleep mode
+
+Click the laptop in the bar to switch, or run `omp-mode work` / `omp-mode sleep`.
+`omp-mode` alone shows who waits. A reboot always starts in work mode.
+
+- **Work** (laptop): for when you are at the computer. What omp starts (tests,
+  builds, browsers) only gets the four small cores, only while nothing else wants
+  them, and 30% of the RAM. The four big cores stay free, so audio does not drop out.
+- **Sleep** (moon): for when you are away. It gets every core and 65% of the RAM, and
+  the desktop may be slow. Keep the lid open: closing it suspends the laptop.
+
+In both modes the tests and builds of all omp windows wait in one line. The next one
+starts once the running ones leave room (they use less than half of their cores in work
+mode, three quarters in sleep mode, and RAM is not short), or after 10 minutes. Waiting
+does not count toward a command's timeout. Esc cancels a waiting command; a message to
+its chat starts it in the background, so the chat can answer. The number beside the
+icon counts who waits.
+
+`home/omp/mode.py` moves what a chat starts into `omp-jobs.slice` and runs the queue;
+`home/omp/job-queue.ts` makes omp ask it for a turn. The limits are in `home/omp.nix`.
+Commands that count as heavy are listed in `job-queue.ts`. Everything else still gets
+the limits, it just does not wait. Nix builds run outside omp and have the same low
+priority (`modules/system/nix.nix`).
+
 ### Quickshell bar
 
 - Click the speaker for output/input devices and application mixers.
@@ -295,7 +321,9 @@ because the package store is read-only. Appearance settings remain user-editable
   together. It applies at once and survives reboots; the default (45%) is in
   `home/omp.nix`. Above it the kernel compresses what they are not using, so a
   session left idle may take a moment to wake. If they still reach 70%, the
-  kernel kills the largest tool, not the session.
+  kernel kills the largest tool, not the session. Sleep mode raises both limits
+  until you switch back.
+- The laptop or moon is omp's work or sleep mode, see above.
 - `Ctrl+P` in an omp window names it; while that window is focused the bar shows
   the name instead of the app name. An empty name removes it. The name lasts
   until that omp quits. omp's own `Ctrl+P` (cycle role models, a no-op with one
@@ -328,20 +356,22 @@ Restart manually with:
 systemctl --user restart quickshell-bar.service
 ```
 
-Run the battery label, omp window name, omp memory slider and omp launcher
-regressions with:
+Run the battery label, omp window name, omp memory slider, omp mode button, omp
+launcher and omp mode regressions with:
 
 ```sh
 BAR_NOTIFICATIONS=0 qs -p home/quickshell/battery-check.qml
 env -u NIRI_SOCKET BAR_NOTIFICATIONS=0 qs -p home/quickshell/omp-name-check.qml
 BAR_NOTIFICATIONS=0 qs -p home/quickshell/omp-limit-check.qml
+BAR_NOTIFICATIONS=0 qs -p home/quickshell/omp-mode-check.qml
 bash home/omp/memory-cap-test.sh
+python3 home/omp/mode-test.py
 ```
 
-After an omp update, test `Ctrl+P` against the new version with:
+After an omp update, test `Ctrl+P` and the queue against the new version with:
 
 ```sh
-nix build .#checks.x86_64-linux.omp-window-name
+nix build .#checks.x86_64-linux.omp-window-name .#checks.x86_64-linux.omp-job-queue
 ```
 
 ### Wallpaper-driven colours (skwd-wall)

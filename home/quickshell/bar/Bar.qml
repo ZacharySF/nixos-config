@@ -121,6 +121,7 @@ PanelWindow {
             anchors.right: parent.right
 
             Agents {}
+            SleepMode {}
             Health {
                 narrow: bar.narrow
             }

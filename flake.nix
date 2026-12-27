@@ -137,6 +137,12 @@
             LANG = "C.UTF-8";
           } "expect ${./home/omp}/window-name-test.exp && touch $out";
 
+          # The job queue hooks into omp's tool calls, so an omp update has to pass
+          # this too.
+          omp-job-queue = pkgs.runCommand "omp-job-queue-test" {
+            nativeBuildInputs = [ pkgs.python3 inputs.oh-my-pi.packages.${system}.default ];
+          } "python3 ${./home/omp}/job-queue-test.py && touch $out";
+
           # Impactor signs in as a Mac, and Apple refuses many of them.
           impactor-sign-in = pkgs.runCommand "impactor-sign-in-test" {
             nativeBuildInputs = [ (pkgs.python3.withPackages (python: [ python.trustme ])) ];
