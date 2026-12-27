@@ -66,6 +66,7 @@ modules/system/               everything that needs root / affects all users
   users.nix                   user accounts, docker, nix-ld
   packages.nix                the short list of system-wide packages
   wispr-flow.nix              Wispr Flow dictation + its uinput/input udev rule
+  hark.nix                    GPU driver for hark dictation (home/hark.nix)
   screen-recording.nix        GPU Screen Recorder + Intel VA-API driver (iHD)
   flatpak.nix                 Flatpak + Flathub remote (for Sober / Roblox)
   impactor.nix                Impactor (installs iOS apps) + usbmuxd, which finds the iPhone
@@ -96,6 +97,8 @@ home/                         everything inside /home/xelo (home-manager)
   editors.nix                 vscode
   dev.nix                     quant + computer-architecture toolchain
   spicetify.nix               Spotify theming
+  hark.nix                    hark dictation, transcribed on this laptop (`Mod+BackSpace`)
+  hark-test.sh                the key types what was said (`nix flake check`)
 ```
 
 ### How the imports chain together
@@ -227,6 +230,29 @@ with the flake's pinned nixpkgs and install the resulting store path with
 `nix profile add`. This user-profile copy takes precedence over the system copy.
 After a normal system rebuild includes the same repair, remove that temporary
 copy with `nix profile remove wispr-flow` so future system updates take effect.
+
+### hark dictation
+
+[hark](https://github.com/nunera/hark) also types what you say into the focused
+window, but transcribes it on this laptop, so no audio leaves it. Press
+**Mod+BackSpace**, talk, and press it again. Until that second press the
+microphone stays open. It only understands English.
+
+```sh
+hark doctor                    # checks niri, keyboard, microphone, devices, daemon
+journalctl --user -u hark -f   # what it is doing
+```
+
+Text appears while you speak, and the second press replaces it with a more
+accurate transcript. Both run on the GPU; `home/hark.nix` says why not on the
+NPU. Switching windows meanwhile stops it. If it ignores quiet speech, add
+`extraArgs = [ "--speech-threshold" "0.004" ];` there (the default is 0.008).
+
+After updating hark or niri, check that the key still types:
+
+```sh
+nix build .#checks.x86_64-linux.hark
+```
 
 ### Tern terminal and transparency
 

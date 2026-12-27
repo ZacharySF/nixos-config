@@ -14,6 +14,7 @@
     ./touchpad.nix
     ./skwd-wall.nix
     ./wispr-flow.nix
+    ./hark.nix
     ./screen-recording.nix
     ./flatpak.nix
     ./impactor.nix

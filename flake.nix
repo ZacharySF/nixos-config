@@ -26,6 +26,10 @@
     # skwd-wall — wallpaper selector/engine. Packages live on the `nix` branch.
     skwd-wall.url = "github:liixini/skwd-wall/nix";
     skwd-wall.inputs.nixpkgs.follows = "nixpkgs";
+
+    # hark — push-to-talk dictation, transcribed on this laptop.
+    # It keeps its own nixpkgs: hark is only tested with the OpenVINO from there.
+    hark.url = "github:nunera/hark";
   };
 
   outputs =
@@ -101,6 +105,30 @@
               ${self.nixosConfigurations.xelo-nixos-main.config.system.build.toplevel} \
               ${./home/niri/config.kdl} && touch $out
           '';
+
+          # hark depends on niri's binds, focus and virtual keyboard, so a niri
+          # or hark update has to pass this.
+          hark =
+            let
+              host = self.nixosConfigurations.xelo-nixos-main.config;
+            in
+            pkgs.runCommand "hark-test" {
+              nativeBuildInputs = with pkgs; [
+                foot jq niri pipewire wireplumber xdotool xvfb-run mesa.llvmpipeHook
+              ];
+              # niri loads these at runtime to run as an X11 window.
+              LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath (with pkgs; [
+                libx11 libxcursor libxi libxkbcommon
+              ]);
+              speech = pkgs.fetchurl {
+                url = "https://raw.githubusercontent.com/ggml-org/whisper.cpp/v1.9.2/samples/jfk.wav";
+                hash = "sha256-Wd+5pKyzb+Kir/wUusvuKSD/Q1yxPMMUoIwT9munhg4=";
+              };
+            } ''
+              xvfb-run -s "-screen 0 1600x1000x24" bash ${./home/hark-test.sh} \
+                ${host.system.build.toplevel} \
+                ${host.home-manager.users.xelo.home-files} "$speech" && touch $out
+            '';
 
           # The window-name extension leans on omp's composer keys and title
           # prefix, so an omp update has to pass this.

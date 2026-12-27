@@ -19,6 +19,7 @@
     ./dev.nix        # quant + computer-architecture toolchain
     ./ece.nix        # ECE coursework: circuit sim, HDL/FPGA, lab instruments, PCB design
     ./spicetify.nix  # Spotify theming
+    ./hark.nix       # push-to-talk dictation (Mod+BackSpace)
     ./codex-notify.nix # desktop notification script for Codex CLI turn-complete
     ./omp.nix        # oh-my-pi (omp) coding agent CLI
   ];
